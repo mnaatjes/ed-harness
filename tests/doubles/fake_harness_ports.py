@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from ed_harness.core.domain.envelope import HarnessEnvelope
+from ed_harness.core.ports.driven.calculator_port import BundleCalculatorPort
 from ed_harness.core.ports.driven.export_port import BundleExportPort
 from ed_harness.core.ports.driven.sink_port import DataSinkPort
 
@@ -36,3 +38,12 @@ class FakeBundleExportAdapter(BundleExportPort):
     def export(self, output_dir: str) -> str:
         self.exported_dirs.append(output_dir)
         return output_dir
+
+
+class FakeBundleCalculatorAdapter(BundleCalculatorPort):
+    """In-memory test double for BundleCalculatorPort."""
+
+    artifact_name: str = "fake_artifact.json"
+
+    def compute(self, envelopes: Iterable[HarnessEnvelope[Any]]) -> dict[str, Any]:
+        return {"count": sum(1 for _ in envelopes)}
