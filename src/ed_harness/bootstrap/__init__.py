@@ -1,5 +1,8 @@
-"""Composition root and dependency injection wiring."""
+"""Composition root exports for ed-harness."""
 
-from .container import Container
+from __future__ import annotations
 
-__all__ = ["Container"]
+from ed_harness.bootstrap.cli import main
+from ed_harness.bootstrap.supervisor import HarnessSupervisor
+
+__all__ = ["HarnessSupervisor", "main"]

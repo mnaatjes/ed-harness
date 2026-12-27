@@ -46,3 +46,17 @@ def test_inv_har_proto_01_no_prototypes_or_incubator_in_ed_harness() -> None:
     assert not (REPO_ROOT / "prototypes").exists()
     assert not (REPO_ROOT / "incubator").exists()
     assert not (PKG_ROOT / "prototypes").exists()
+
+
+def test_inv_har_wheel_01_minimal_core_dependencies() -> None:
+    """INV-HAR-WHEEL-01: heavy/optional packages must not be in base dependencies."""
+    import tomllib
+
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    base_deps: list[str] = pyproject.get("project", {}).get("dependencies", [])
+    forbidden_prefixes = ("opentelemetry", "pyarrow", "duckdb", "rich", "textual")
+    for dep in base_deps:
+        dep_name = dep.split(">=")[0].split("==")[0].split("[")[0].strip().lower()
+        assert not dep_name.startswith(
+            forbidden_prefixes
+        ), f"INV-HAR-WHEEL-01 violation: {dep} must not be in base dependencies."

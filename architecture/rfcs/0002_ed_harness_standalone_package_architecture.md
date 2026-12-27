@@ -12,7 +12,7 @@ status: "draft"
 
 This RFC defines the **standalone package architecture, repository scaffolding, and decoupling invariants** for `ed-harness` (`mnaatjes/ed-harness`), replacing the monolithic `ed-smoke-harness` inside `ed-integration-smoke`.
 
-**Scope Constraint:** This RFC specifies **scaffolding and architectural boundaries only—not implementation.** Port signatures, carrier types, and sink adapters are defined in [RFC 0016](0016_harness_ports_and_sink_adapters_architecture.md), and portable bundle schemas are defined in [RFC 0015](0015_portable_corpus_bundle_scraper_architecture.md).
+**Scope Constraint:** This RFC specifies **scaffolding and architectural boundaries only—not implementation.** Port signatures, carrier types, and sink adapters are defined in [RFC 0001](0001_harness_ports_and_sink_adapters_architecture.md), and portable bundle schemas are defined in [RFC 0015](0015_portable_corpus_bundle_scraper_architecture.md).
 
 ### Architectural Decision (Option A: Standalone Repository)
 
