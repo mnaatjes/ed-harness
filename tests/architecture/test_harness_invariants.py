@@ -137,3 +137,48 @@ def test_inv_rpl_assert_01_every_replay_test_has_assertion() -> None:
                 assert (
                     has_assert or has_raises
                 ), f"INV-RPL-ASSERT-01: {node.name} in {py_file.name} lacks assert/pytest.raises."
+
+
+def test_inv_smk_mark_01_all_smoke_tests_have_smoke_marker() -> None:
+    """INV-SMK-MARK-01: every test_* in tests/smoke/ carries @pytest.mark.smoke."""
+    smoke_dir = REPO_ROOT / "tests" / "smoke"
+    for py_file in smoke_dir.rglob("*.py"):
+        if py_file.name in ("__init__.py", "conftest.py"):
+            continue
+        source = py_file.read_text(encoding="utf-8")
+        tree = ast.parse(source, filename=str(py_file))
+        has_module_pytestmark = "pytestmark" in source and "mark.smoke" in source
+        if has_module_pytestmark:
+            continue
+        for node in tree.body:
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name.startswith(
+                "test_"
+            ):
+                decs = [ast.unparse(d) for d in node.decorator_list]
+                assert any(
+                    "mark.smoke" in d for d in decs
+                ), f"INV-SMK-MARK-01: {node.name} in {py_file.name} missing @pytest.mark.smoke."
+
+
+def test_inv_smk_no_secrets_01_no_hardcoded_hosts_or_keys_in_smoke() -> None:
+    """INV-SMK-NO-SECRETS-01: tests/smoke/ forbids hardcoded LAN IPs, hostnames, or API keys."""
+    forbidden_literals = ("192.168.", "10.0.", "michael-desktop")
+    smoke_dir = REPO_ROOT / "tests" / "smoke"
+    for py_file in smoke_dir.rglob("*.py"):
+        text = py_file.read_text(encoding="utf-8")
+        for literal in forbidden_literals:
+            assert literal not in text, f"INV-SMK-NO-SECRETS-01: {py_file.name} contains {literal}"
+        tree = ast.parse(text, filename=str(py_file))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if (
+                        isinstance(target, ast.Name)
+                        and "api_key" in target.id.lower()
+                        and isinstance(node.value, ast.Constant)
+                        and isinstance(node.value.value, str)
+                        and len(node.value.value) > 0
+                    ):
+                        raise AssertionError(
+                            f"INV-SMK-NO-SECRETS-01: hardcoded {target.id} in {py_file.name}"
+                        )
