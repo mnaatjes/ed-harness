@@ -82,3 +82,58 @@ def test_inv_ing_norm_01_all_driving_adapters_expose_ingress_port_methods() -> N
                     methods
                 ), f"INV-ING-NORM-01: {node.name} in {py_file.name} missing stream/close."
     assert adapter_classes == 6
+
+
+def test_inv_rpl_01_replay_tests_are_offline_and_have_no_ad_hoc_libs() -> None:
+    """INV-RPL-OFFLINE-01 & INV-RPL-NO-AD-HOC-01: tests/replay/ forbids live/ad-hoc libs."""
+    forbidden_top = {
+        "httpx",
+        "requests",
+        "duckdb",
+        "matplotlib",
+        "polars",
+        "pandas",
+        "rich",
+        "textual",
+    }
+    forbidden_substrings = (
+        "urllib.request",
+        "ed_telemetry_ingress",
+        "event_client_ingress",
+        "monitor_bus_ingress",
+        "ed_state_client_ingress",
+        "otlp_sink",
+    )
+    replay_dir = REPO_ROOT / "tests" / "replay"
+    for py_file in replay_dir.rglob("*.py"):
+        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    top = alias.name.split(".")[0]
+                    assert top not in forbidden_top, f"{py_file.name} imports {alias.name}"
+                    assert not any(
+                        sub in alias.name for sub in forbidden_substrings
+                    ), f"{py_file.name} imports forbidden {alias.name}"
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                top = node.module.split(".")[0]
+                assert top not in forbidden_top, f"{py_file.name} imports {node.module}"
+                assert not any(
+                    sub in node.module for sub in forbidden_substrings
+                ), f"{py_file.name} imports forbidden {node.module}"
+
+
+def test_inv_rpl_assert_01_every_replay_test_has_assertion() -> None:
+    """INV-RPL-ASSERT-01: every test_* in tests/replay/ contains assert or pytest.raises."""
+    replay_dir = REPO_ROOT / "tests" / "replay"
+    for py_file in replay_dir.rglob("*.py"):
+        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+        for node in tree.body:
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name.startswith(
+                "test_"
+            ):
+                has_assert = any(isinstance(n, ast.Assert) for n in ast.walk(node))
+                has_raises = "raises" in ast.unparse(node)
+                assert (
+                    has_assert or has_raises
+                ), f"INV-RPL-ASSERT-01: {node.name} in {py_file.name} lacks assert/pytest.raises."
