@@ -1,12 +1,12 @@
 ---
-title: "ADR 0006: Prototype and Incubator Consumption Boundaries, Replay UX, and Enforcement"
-tags: ["adr", "ed-harness", "prototypes", "incubator", "replay", "invariants", "boundaries"]
+title: "ADR 0006: ed-harness Consumer Boundary Protections, Replay UX, and Diátaxis Guidance"
+tags: ["adr", "ed-harness", "boundaries", "replay", "invariants", "diataxis", "guards"]
 created_at: "2026-12-27"
 last_updated_at: "2026-12-27"
 status: "accepted"
 ---
 
-# ADR 0006: Prototype and Incubator Consumption Boundaries, Replay UX, and Enforcement
+# ADR 0006: `ed-harness` Consumer Boundary Protections, Replay UX, and Diátaxis Guidance
 
 * **Status:** Accepted
 * **Date:** 2026-12-27
@@ -20,39 +20,37 @@ status: "accepted"
 
 ## 1. Context and Problem Statement
 
-`ed-harness` is a standalone library and CLI package (`INV-HAR-PROTO-01`), while `ed-integration-smoke` houses both **Domain Prototypes** (`prototypes/` / `apps/`) and **Graduating Libraries** (`incubator/`). Without explicit consumer-side contracts, prototypes risk coupling domain logic to live network syncs or SQLite stores, and `incubator/` libraries risk leaking `ed-harness` adapter dependencies before graduating to standalone repositories.
+`ed-harness` is a standalone library and CLI package (`INV-HAR-PROTO-01`). Consuming packages—such as experimental applications or graduating libraries—may integrate `ed-harness` for stream capture, offline replay, or portable bundle consumption.
+
+Because `ed-harness` must **not** dictate or enforce internal structure inside external repositories, all structural protections against misuse must live **inside `ed-harness` itself**. Any consumer-side usage conventions that cannot be enforced structurally by `ed-harness` must be articulated in `ed-harness`'s Diátaxis documentation (`docs/`).
 
 ## 2. Decision
 
-### 2.1 `prototypes/` vs. `incubator/` Lifecycle & Access Matrix
+### 2.1 `ed-harness` Self-Enforced Boundary Protections
 
-`prototypes/` (experimental runnable apps) and `incubator/` (graduating reusable libraries) have distinct access levels when consuming `ed-harness`:
+`ed-harness` enforces safe consumption at its own package boundary through five internal mechanisms:
 
-| `ed-harness` Surface | `prototypes/` (Experimental Apps) | `incubator/` (Graduating Libraries) |
-| :--- | :--- | :--- |
-| **Exported Bundles** (`facsimiles/*.jsonl`, `manifest.json`, etc.) | **Legal** | **Legal** (for `tests/` fixtures) |
-| **Core Contracts** (`HarnessEnvelope`, `IngressPort`, `DataSinkPort`) | **Legal** | **Legal** (or zero runtime `ed-harness` dep) |
-| **Replay Adapter** (`JsonlReplayIngressAdapter`) | **Legal** (wired in prototype CLI / `--replay`) | **Legal in `tests/` only** (never in `src/`) |
-| **Live Adapters** (`EdTelemetryHttpIngressAdapter`, `SqliteSinkAdapter`, `OtlpSinkAdapter`) | **Legal in app CLI/entrypoint only** (illegal inside domain logic) | **Illegal** (libraries must never wire concrete transport/sink adapters) |
-| **Internal `ed-harness` modules / `.local/` state** | **Illegal** | **Illegal** |
+1. **Controlled Public API (`ed_harness/__init__.py` `__all__`):** Expose only safe, stable contracts (`HarnessEnvelope`, `IngressPort`, `DataSinkPort`, `BundleExportPort`, `BundleCalculatorPort`, `ExecuteStreamCaptureUseCase`, and replay/export entrypoints) rather than internal helpers.
+2. **Self-Validating Domain Guards (`HarnessEnvelope.__post_init__`):** Reject empty `topic`/`source`, negative or boolean `timestamp_ns`, and invalid `category` values before any record enters the pipeline.
+3. **Sink Runtime & Type Gates (`write()`):**
+   * `OtlpSinkAdapter` rejects non-`observability_metric` envelopes (`INV-PORT-OTLP-SCOPE-01`).
+   * `SqliteSinkAdapter` rejects `observability_metric` envelopes (`INV-SNK-SQLITE-01`).
+4. **Read-Only & Redaction Guards (`CorpusBundleExporter`):** Open SQLite sources strictly with `?mode=ro` (`INV-EGR-RO-01`) and scrub secrets, local hostnames, and `/home/...` paths (`INV-EGR-REDACT-01`) regardless of caller configuration.
+5. **Explicit Opt-In for Live Adapters:** Require explicit stream factories or endpoints when instantiating live ingress/sink adapters so consumers cannot accidentally trigger live network I/O during offline runs.
 
-### 2.2 Replay UX & Workflows
+### 2.2 Replay UX & Workflows Exposed by `ed-harness`
 
-Replay operates through three clean, decoupled interfaces:
+`ed-harness` supports three decoupled replay interfaces for consumers:
 
-1. **Automated `pytest` Tests:** Use `pytest` fixtures wrapping `JsonlReplayIngressAdapter(fixture_path)` or loading exported `facsimiles/*.jsonl` into memory (`tests/replay/` and downstream `ed-*` test suites).
-2. **Prototypes (Single-Process Swap):** Prototypes accept `IngressPort` in their domain/use-case layer and toggle `--live` (`EdTelemetryHttpIngressAdapter` / `EdEventClientIngressAdapter`) vs. `--replay <file.jsonl>` (`JsonlReplayIngressAdapter`) at their CLI/entrypoint—no separate background server required.
-3. **`ed-harness` CLI (`bootstrap/cli.py`):** Used for standalone pipeline tasks (`capture`, `replay <file.jsonl> --sink otlp`, `export <source_dir>`), not as a network server to feed prototypes.
+1. **Automated `pytest` Tests:** Consumers wrap `JsonlReplayIngressAdapter(fixture_path)` in a `pytest` fixture or read exported `facsimiles/*.jsonl` directly.
+2. **Single-Process Application Swap:** Consumers program against `IngressPort` and toggle between a live ingress adapter and `JsonlReplayIngressAdapter` at their own entrypoint—no separate background server required.
+3. **`ed-harness` CLI (`bootstrap/cli.py`):** Provides standalone pipeline commands (`capture`, `replay`, `export`), not a network server for external apps.
 
-### 2.3 Consumer-Side Enforcement in `ed-integration-smoke`
+### 2.3 Diátaxis Consumer Guidance (`docs/`)
 
-To enforce `INV-PROTO-ONEWAY-01` and `INV-PROTO-GRAD-01` and prevent prototypes from bypassing `IngressPort` with illegal live syncs:
-
-1. **`.importlinter` Contracts:** Forbid prototype domain modules and `incubator/*/src/` from importing `ed_harness.adapters.*`, `ed_harness.bootstrap.*`, `sqlite3`, or `httpx`.
-2. **AST Compliance Tests (`ed-integration-smoke/tests/architecture/`):** Verify prototype core modules accept `IngressPort` (not concrete live adapters or `.db` paths) and never instantiate live syncs outside their composition root.
-3. **Mandatory Offline Replay Tests (`pytest`):** Every prototype in `prototypes/` must include an offline `pytest` test executing it via `JsonlReplayIngressAdapter` over a `.jsonl` fixture, ensuring CI fails immediately if any prototype attempts a live network call.
+Usage patterns that lie outside `ed-harness`'s structural control (such as how experimental apps vs. graduating libraries should structure their own entrypoints, avoid live adapter imports in library code, and write offline replay tests) are documented in `ed-harness`'s Diátaxis documentation under `docs/how-to/` rather than enforced across repository boundaries.
 
 ## 3. Consequences
 
-* **Positive:** Clear separation between runnable prototype apps (`prototypes/`) and graduating libraries (`incubator/`), deterministic offline prototype testing, and zero `ed-harness` adapter leakage into `incubator/` packages.
-* **Negative:** Requires adding matching `.importlinter` and AST rules inside `ed-integration-smoke` when it adopts `ed-harness`.
+* **Positive:** `ed-harness` remains 100% self-contained and enforces its own invariants at runtime and static-check time without prescribing internal tests or layouts for external repositories.
+* **Negative:** Consumer-side discipline (such as keeping concrete adapter imports out of external library code) relies on each consumer's own architecture and `ed-harness`'s Diátaxis guides.
