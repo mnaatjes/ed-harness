@@ -1,0 +1,12 @@
+# Changes here will be overwritten by Copier
+_commit: v0.1.6
+_src_path: https://github.com/mnaatjes/python-hexagonal-template.git
+author_email: michael.naatjes87@gmail.com
+author_name: Michael Naatjes
+include_architecture_governance: true
+package_name: ed_harness
+project_description: Hexagonal event-stream collector, multi-format sink router, portable
+    corpus exporter, and offline replay harness for the Elite Dangerous software fleet
+project_name: ed-harness
+project_slug: ed-harness
+python_version: '3.13'
