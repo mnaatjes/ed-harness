@@ -2,11 +2,49 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import time
+import urllib.request
 from collections.abc import AsyncIterable, AsyncIterator, Callable, Mapping
 from typing import Any
 
 from ed_harness.core.domain.envelope import HarnessEnvelope, RawPayload
+
+
+async def stream_telemetry_sse(
+    base_url: str,
+    *,
+    api_key: str | None = None,
+    endpoint: str = "/api/v1/stream",
+) -> AsyncIterator[Mapping[str, Any]]:
+    """Stream raw JSON payloads from an ed-telemetry SSE endpoint using stdlib."""
+    url = f"{base_url.rstrip('/')}{endpoint}"
+    headers = {"Accept": "text/event-stream"}
+    if api_key:
+        headers["X-API-Key"] = api_key
+        headers["Authorization"] = f"Bearer {api_key}"
+    req = urllib.request.Request(url, headers=headers)
+    resp = await asyncio.to_thread(urllib.request.urlopen, req)
+    try:
+        while True:
+            raw_line = await asyncio.to_thread(resp.readline)
+            if not raw_line:
+                break
+            line = raw_line.decode("utf-8", errors="replace").strip()
+            if not line or line.startswith(":") or not line.startswith("data:"):
+                continue
+            data_str = line[5:].strip()
+            if not data_str:
+                continue
+            try:
+                payload = json.loads(data_str)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(payload, Mapping):
+                yield payload
+    finally:
+        await asyncio.to_thread(resp.close)
 
 
 class EdTelemetryHttpIngressAdapter:

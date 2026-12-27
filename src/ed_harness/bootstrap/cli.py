@@ -12,11 +12,13 @@ from ed_harness.adapters.driven.composite_sink import CompositeSinkAdapter
 from ed_harness.adapters.driven.jsonl_sink import JsonlSinkAdapter
 from ed_harness.adapters.driven.otlp_sink import OtlpSinkAdapter
 from ed_harness.adapters.driven.sqlite_sink import SqliteSinkAdapter
-from ed_harness.adapters.driving.ed_telemetry_ingress import EdTelemetryHttpIngressAdapter
+from ed_harness.adapters.driving.ed_telemetry_ingress import (
+    EdTelemetryHttpIngressAdapter,
+    stream_telemetry_sse,
+)
 from ed_harness.adapters.driving.jsonl_replay_ingress import JsonlReplayIngressAdapter
 from ed_harness.bootstrap.supervisor import create_capture_pipeline, export_corpus_bundle
 from ed_harness.core.ports.driven.sink_port import DataSinkPort
-from ed_harness.testing.smoke import SmokeConfig, fetch_bounded_events
 
 
 def _build_composite_sink(
@@ -110,12 +112,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error(str(exc))
 
     if args.command == "capture":
-        cfg = SmokeConfig(
-            base_url=str(args.url).rstrip("/"),
-            api_key=args.api_key,
-            max_events=args.max_events,
+        base_url = str(args.url).rstrip("/")
+        api_key = args.api_key
+        ingress: Any = EdTelemetryHttpIngressAdapter(
+            lambda: stream_telemetry_sse(base_url, api_key=api_key)
         )
-        ingress: Any = EdTelemetryHttpIngressAdapter(lambda: fetch_bounded_events(cfg))
     else:
         ingress = JsonlReplayIngressAdapter(Path(args.file))
 
