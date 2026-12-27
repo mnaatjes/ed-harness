@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-27
+
+### Fixed
+- Wired `ed-harness capture` to continuous stdlib SSE streaming (`stream_telemetry_sse()` on `GET /api/v1/stream`) instead of bounded one-shot `/api/v1/events/query`, so live capture sessions stay open until `SIGINT`/`SIGTERM` or `--max-events` ([ADR 0009](architecture/adr/0009_live_sse_capture_streaming.md)).
+- Added unit tests in `tests/unit/test_cli_capture_sse.py` (`78 passed, 2 deselected` offline).
+
 ## [0.3.0] - 2026-12-27
 
 ### Added
