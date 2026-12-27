@@ -10,7 +10,7 @@ status: "draft"
 
 ## 1. Context & Scope
 
-This RFC compiles and formalizes the architectural invariants governing the standalone `ed-harness` package and its integration boundary with `ed-integration-smoke`, consolidating the designs established in [RFC 0016](0016_harness_ports_and_sink_adapters_architecture.md) and [RFC 0017](0017_ed_harness_standalone_package_architecture.md) (and aligning with [RFC 0015](0015_portable_corpus_bundle_scraper_architecture.md) for Stage 2 export).
+This RFC compiles and formalizes the architectural invariants governing the standalone `ed-harness` package and its integration boundary with `ed-integration-smoke`, consolidating the designs established in [RFC 0001](0001_harness_ports_and_sink_adapters_architecture.md) and [RFC 0002](0002_ed_harness_standalone_package_architecture.md) (and aligning with [RFC 0015](0015_portable_corpus_bundle_scraper_architecture.md) for Stage 2 export).
 
 These invariants define **enforceable structural, data-flow, and testing rules** across six boundary domains. Formal `import-linter`, `mypy`, and AST test enforcement will be codified in subsequent ADRs.
 

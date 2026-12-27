@@ -10,7 +10,7 @@ status: "draft"
 
 ## 1. Context & Scope
 
-This RFC defines **only** the hexagonal Port and Adapter contracts governing data flows in the standalone **`ed-harness`** package (`mnaatjes/ed-harness`, see [RFC 0017](0017_ed_harness_standalone_package_architecture.md)), which replaces `ed-smoke-harness`'s data-collection, sink, and export responsibilities. Process supervision, worker scheduling, CLI ergonomics, and dashboard rendering are out of scope and will be addressed separately.
+This RFC defines **only** the hexagonal Port and Adapter contracts governing data flows in the standalone **`ed-harness`** package (`mnaatjes/ed-harness`, see [RFC 0002](0002_ed_harness_standalone_package_architecture.md)), which replaces `ed-smoke-harness`'s data-collection, sink, and export responsibilities. Process supervision, worker scheduling, CLI ergonomics, and dashboard rendering are out of scope and will be addressed separately.
 
 Across the `ed-*` ecosystem, runtime workflows converge four distinct data categories:
 

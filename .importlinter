@@ -73,3 +73,11 @@ forbidden_modules =
     pyarrow
     opentelemetry
     subprocess
+
+[importlinter:contract:stage2_export_isolation]
+name = stage2_export_isolation
+type = forbidden
+source_modules =
+    ed_harness.core
+forbidden_modules =
+    ed_harness.adapters.export_bundle

@@ -14,9 +14,9 @@ status: "accepted"
 * **Migration Target:** `mnaatjes/ed-harness` → `architecture/adr/0001_ed_harness_standalone_scaffold_and_invariants.md`
 * **References:**
   * `architecture/rfcs/0015_portable_corpus_bundle_scraper_architecture.md`
-  * `architecture/rfcs/0016_harness_ports_and_sink_adapters_architecture.md`
-  * `architecture/rfcs/0017_ed_harness_standalone_package_architecture.md`
-  * `architecture/rfcs/0018_ed_harness_architectural_invariants_catalog.md`
+  * `architecture/rfcs/0001_harness_ports_and_sink_adapters_architecture.md`
+  * `architecture/rfcs/0002_ed_harness_standalone_package_architecture.md`
+  * `architecture/rfcs/0003_ed_harness_architectural_invariants_catalog.md`
 
 ## 1. Context and Problem Statement
 

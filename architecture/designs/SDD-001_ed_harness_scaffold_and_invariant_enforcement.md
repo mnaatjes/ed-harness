@@ -6,12 +6,12 @@ reviewers: ["Systems Engineering Team"]
 created_at: "2026-12-27"
 last_updated_at: "2026-12-27"
 migration_target: "mnaatjes/ed-harness -> architecture/designs/SDD-001_ed_harness_scaffold_and_invariant_enforcement.md"
-related_adrs: ["architecture/adr/0035_ed_harness_standalone_scaffold_and_invariants.md"]
+related_adrs: ["architecture/adr/0001_ed_harness_standalone_scaffold_and_invariants.md"]
 related_rfcs:
   - "architecture/rfcs/0015_portable_corpus_bundle_scraper_architecture.md"
-  - "architecture/rfcs/0016_harness_ports_and_sink_adapters_architecture.md"
-  - "architecture/rfcs/0017_ed_harness_standalone_package_architecture.md"
-  - "architecture/rfcs/0018_ed_harness_architectural_invariants_catalog.md"
+  - "architecture/rfcs/0001_harness_ports_and_sink_adapters_architecture.md"
+  - "architecture/rfcs/0002_ed_harness_standalone_package_architecture.md"
+  - "architecture/rfcs/0003_ed_harness_architectural_invariants_catalog.md"
 ---
 
 # SDD-014: `ed-harness` Repository Scaffold and Invariant Enforcement Design
