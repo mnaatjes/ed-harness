@@ -6,5 +6,24 @@ from ed_harness.core.calculators.builtin import (
     FrequencyCalculator,
     PropertyInventoryCalculator,
 )
+from ed_harness.core.calculators.extended import (
+    CoOccurrenceCalculator,
+    HydrationCoverageCalculator,
+    PayloadSizeAndDedupCalculator,
+    RuleOutcomeSummaryCalculator,
+    SessionProgressionCalculator,
+    StatusFlagCoOccurrenceCalculator,
+    extended_calculators,
+)
 
-__all__ = ["FrequencyCalculator", "PropertyInventoryCalculator"]
+__all__ = [
+    "CoOccurrenceCalculator",
+    "FrequencyCalculator",
+    "HydrationCoverageCalculator",
+    "PayloadSizeAndDedupCalculator",
+    "PropertyInventoryCalculator",
+    "RuleOutcomeSummaryCalculator",
+    "SessionProgressionCalculator",
+    "StatusFlagCoOccurrenceCalculator",
+    "extended_calculators",
+]
