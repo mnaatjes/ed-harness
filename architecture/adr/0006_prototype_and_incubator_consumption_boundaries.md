@@ -38,11 +38,16 @@ Because `ed-harness` must **not** dictate or enforce internal structure inside e
 4. **Read-Only & Redaction Guards (`CorpusBundleExporter`):** Open SQLite sources strictly with `?mode=ro` (`INV-EGR-RO-01`) and scrub secrets, local hostnames, and `/home/...` paths (`INV-EGR-REDACT-01`) regardless of caller configuration.
 5. **Explicit Opt-In for Live Adapters:** Require explicit stream factories or endpoints when instantiating live ingress/sink adapters so consumers cannot accidentally trigger live network I/O during offline runs.
 
-### 2.2 Replay UX & Workflows Exposed by `ed-harness`
+### 2.2 Replay UX, Built-In `pytest11` Fixtures, and Workflows
 
-`ed-harness` supports three decoupled replay interfaces for consumers:
+`ed-harness` exposes three decoupled replay and testing interfaces for consumers:
 
-1. **Automated `pytest` Tests:** Consumers wrap `JsonlReplayIngressAdapter(fixture_path)` in a `pytest` fixture or read exported `facsimiles/*.jsonl` directly.
+1. **Zero-Boilerplate `pytest11` Plugin (`ed_harness.testing.pytest_plugin`):** Registered in `pyproject.toml` under `[project.entry-points."pytest11"]` (keeping `pytest` out of base runtime dependencies per `INV-HAR-WHEEL-01`). Any consumer with `ed-harness` installed automatically receives five fixtures:
+   * **`make_replay_ingress(path)` / `load_replay_envelopes(path)`:** Streams or loads `.jsonl` / `.jsonl.gz` / `facsimiles/*.jsonl` offline.
+   * **`recording_sink`:** In-memory `DataSinkPort` (`.written`, `.flushed`, `.closed`) with zero disk I/O.
+   * **`make_envelope(**overrides)`:** Factory creating valid `HarnessEnvelope`s with sensible defaults.
+   * **`make_bundle_exporter(source_dir, ...)`:** Runs `CorpusBundleExporter` into `tmp_path` for testing bundle consumers.
+   * **`recording_otlp_emitter`:** In-memory emitter double for `OtlpSinkAdapter(emitter=...)` without an OTel collector.
 2. **Single-Process Application Swap:** Consumers program against `IngressPort` and toggle between a live ingress adapter and `JsonlReplayIngressAdapter` at their own entrypoint—no separate background server required.
 3. **`ed-harness` CLI (`bootstrap/cli.py`):** Provides standalone pipeline commands (`capture`, `replay`, `export`), not a network server for external apps.
 
