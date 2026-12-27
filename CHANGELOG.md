@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-27
+
+### Added
+- **Session Metadata:**
+  - Antigravity Conversation UUID: `f59bff65-2416-44ed-a091-8666cd4fcd7f`
+- **Extended Stage 2 Calculators (`RFC 0005`):**
+  - Implemented six pure, zero-I/O `BundleCalculatorPort` calculators in `src/ed_harness/core/calculators/extended.py`: `CoOccurrenceCalculator`, `HydrationCoverageCalculator`, `StatusFlagCoOccurrenceCalculator`, `PayloadSizeAndDedupCalculator`, `RuleOutcomeSummaryCalculator`, `SessionProgressionCalculator`, and `extended_calculators()`.
+  - Added 6 offline unit tests in `tests/unit/test_extended_calculators.py` (`76 passed, 2 deselected` offline).
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
