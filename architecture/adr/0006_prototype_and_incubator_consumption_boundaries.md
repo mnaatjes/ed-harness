@@ -55,6 +55,21 @@ Because `ed-harness` must **not** dictate or enforce internal structure inside e
 
 Usage patterns that lie outside `ed-harness`'s structural control (such as how experimental apps vs. graduating libraries should structure their own entrypoints, avoid live adapter imports in library code, and write offline replay tests) are documented in `ed-harness`'s Diátaxis documentation under `docs/how-to/` rather than enforced across repository boundaries.
 
+### 2.4 `tests/replay/` Governance: Structural Invariants & Diátaxis Rules
+
+To prevent `tests/replay/` from becoming a dumping ground for exploratory scripts or live network calls, `ed-harness` enforces three structural invariants in `tests/architecture/test_harness_invariants.py`:
+
+| ID | Rule | Enforcement Mechanism |
+| :--- | :--- | :--- |
+| **`INV-RPL-OFFLINE-01`** | **Zero Live Network Imports:** `tests/replay/**/*.py` MUST NOT import live network clients or live ingress/sink adapters (`httpx`, `requests`, `urllib.request`, `ed_telemetry_ingress`, `event_client_ingress`, `monitor_bus_ingress`, `ed_state_client_ingress`, `otlp_sink`). Only `JsonlReplayIngressAdapter` (or `ed_harness.testing` fixtures) may drive replay tests. | AST import check in `test_harness_invariants.py` |
+| **`INV-RPL-ASSERT-01`** | **Pass/Fail Assertions Required:** Every `test_*` function in `tests/replay/` MUST contain at least one `assert` or `pytest.raises` statement (blocking silent data-dumping scripts from masquerading as tests). | AST function-body check in `test_harness_invariants.py` |
+| **`INV-RPL-NO-AD-HOC-01`** | **No Exploratory Analysis / UI Libs:** `tests/replay/**/*.py` MUST NOT import exploratory/plotting/UI packages (`duckdb`, `matplotlib`, `polars`, `pandas`, `rich`, `textual`). | AST import check in `test_harness_invariants.py` |
+
+Rules articulated in **Diátaxis `docs/how-to/`** (not structurally enforceable by AST alone):
+
+* **What DOES belong in `tests/replay/`:** End-to-end pipeline regression tests (`JsonlReplayIngressAdapter → UseCase → Sink(s)`), ordering/serialization parity checks, and deterministic software-contract audits over bounded `.jsonl` / `.jsonl.gz` fixtures.
+* **What does NOT belong in `tests/replay/`:** Ad-hoc gameplay queries (e.g., filtering star systems by time range), exploratory statistics, live `ed-telemetry` calls (`tests/smoke/`), or repeatable bundle metrics (`BundleCalculatorPort`).
+
 ## 3. Consequences
 
 * **Positive:** `ed-harness` remains 100% self-contained and enforces its own invariants at runtime and static-check time without prescribing internal tests or layouts for external repositories.
