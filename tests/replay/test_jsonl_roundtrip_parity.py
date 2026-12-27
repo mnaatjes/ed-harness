@@ -118,3 +118,33 @@ def test_jsonl_sink_and_replay_roundtrip_parity(tmp_path: Path) -> None:
     assert fake_sink.written[1].payload == {"system": "Achenar"}
     assert fake_sink.written[2].payload == {"rule_id": "R-01", "matched": True}
     assert fake_sink.written[3].payload["value"] == 0.5
+
+
+def test_jsonl_gz_sink_and_replay_roundtrip_parity(tmp_path: Path) -> None:
+    """INV-ING-PARITY-01: gzipped .jsonl.gz sink -> replay preserves HarnessEnvelope."""
+    gz_path = tmp_path / "capture.jsonl.gz"
+    env = HarnessEnvelope(
+        category="raw_telemetry",
+        topic="Status",
+        timestamp_ns=99,
+        source="ed-telemetry",
+        payload={"Fuel": {"FuelMain": 16.0}},
+    )
+
+    asyncio.run(
+        ExecuteStreamCaptureUseCase(
+            ingress=_MemoryIngress([env]),
+            sink=JsonlSinkAdapter(gz_path),
+        ).run()
+    )
+
+    fake_sink = FakeDataSinkAdapter()
+    replayed_count = asyncio.run(
+        ExecuteStreamCaptureUseCase(
+            ingress=JsonlReplayIngressAdapter(gz_path),
+            sink=fake_sink,
+        ).run()
+    )
+
+    assert replayed_count == 1
+    assert fake_sink.written == [env]

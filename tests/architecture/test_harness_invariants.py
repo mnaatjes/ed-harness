@@ -60,3 +60,25 @@ def test_inv_har_wheel_01_minimal_core_dependencies() -> None:
         assert not dep_name.startswith(
             forbidden_prefixes
         ), f"INV-HAR-WHEEL-01 violation: {dep} must not be in base dependencies."
+
+
+def test_inv_ing_norm_01_all_driving_adapters_expose_ingress_port_methods() -> None:
+    """INV-ING-NORM-01: every driving adapter class must define stream() and close()."""
+    driving_dir = PKG_ROOT / "adapters" / "driving"
+    adapter_classes = 0
+    for py_file in driving_dir.glob("*.py"):
+        if py_file.name == "__init__.py":
+            continue
+        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+        for node in tree.body:
+            if isinstance(node, ast.ClassDef) and node.name.endswith("IngressAdapter"):
+                adapter_classes += 1
+                methods = {
+                    item.name
+                    for item in node.body
+                    if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef)
+                }
+                assert {"stream", "close"}.issubset(
+                    methods
+                ), f"INV-ING-NORM-01: {node.name} in {py_file.name} missing stream/close."
+    assert adapter_classes == 6
