@@ -180,8 +180,16 @@ def test_otlp_sink_streams_metrics_via_injected_emitter() -> None:
     assert emitter.closed is True
 
 
-def test_otlp_sink_raises_clear_import_error_without_otel_extra() -> None:
+def test_otlp_sink_raises_clear_import_error_without_otel_extra(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """OtlpSinkAdapter reports missing [otel] extra cleanly if no emitter injected."""
+    import importlib
+
+    def _fail_import(name: str, package: str | None = None) -> Any:
+        raise ImportError(f"Simulated missing {name}")
+
+    monkeypatch.setattr(importlib, "import_module", _fail_import)
     sink = OtlpSinkAdapter()
     env = HarnessEnvelope(
         category="observability_metric",
@@ -220,8 +228,16 @@ def test_parquet_sink_buffers_and_appends_non_overwriting_parts(tmp_path: Path) 
     assert len(writer.writes[1][1]) == 1
 
 
-def test_parquet_sink_raises_clear_import_error_without_pyarrow(tmp_path: Path) -> None:
+def test_parquet_sink_raises_clear_import_error_without_pyarrow(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """ParquetSinkAdapter reports missing [parquet] extra cleanly if pyarrow absent."""
+    import importlib
+
+    def _fail_import(name: str, package: str | None = None) -> Any:
+        raise ImportError(f"Simulated missing {name}")
+
+    monkeypatch.setattr(importlib, "import_module", _fail_import)
     sink = ParquetSinkAdapter(tmp_path / "parquet")
     sink.write(
         HarnessEnvelope(
