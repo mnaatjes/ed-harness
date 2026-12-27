@@ -3,8 +3,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from ...src.core.domain.health import HealthStatus, SystemHealth
-    from ...src.core.ports.driven.probe_port import SystemProbePort
+    from ed_harness.core.domain.health import HealthStatus, SystemHealth
+    from ed_harness.core.ports.driven.probe_port import SystemProbePort
 else:
     HealthStatus = Any
     SystemHealth = Any

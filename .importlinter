@@ -53,3 +53,23 @@ source_modules =
     ed_harness.adapters
 forbidden_modules =
     ed_harness.bootstrap
+
+[importlinter:contract:ingress_sink_isolation]
+name = ingress_sink_isolation
+type = forbidden
+source_modules =
+    ed_harness.adapters.driving
+forbidden_modules =
+    ed_harness.adapters.driven
+
+[importlinter:contract:core_io_isolation]
+name = core_io_isolation
+type = forbidden
+source_modules =
+    ed_harness.core
+forbidden_modules =
+    sqlite3
+    httpx
+    pyarrow
+    opentelemetry
+    subprocess

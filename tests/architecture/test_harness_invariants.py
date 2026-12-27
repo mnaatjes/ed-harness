@@ -1,0 +1,48 @@
+"""ed-harness architectural invariant tests (RFC 0018 / ADR 0001)."""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+PKG_ROOT = REPO_ROOT / "src" / "ed_harness"
+
+
+def test_inv_har_core_01_zero_io_in_core() -> None:
+    """INV-HAR-CORE-01: ed_harness.core must not import I/O or network libraries."""
+    forbidden = {
+        "httpx",
+        "sqlite3",
+        "pyarrow",
+        "opentelemetry",
+        "ed_event_client",
+        "ed_telemetry",
+        "subprocess",
+    }
+    core_dir = PKG_ROOT / "core"
+    for py_file in core_dir.rglob("*.py"):
+        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    top = alias.name.split(".")[0]
+                    assert top not in forbidden, f"{py_file.name} imports forbidden {alias.name}"
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                top = node.module.split(".")[0]
+                assert top not in forbidden, f"{py_file.name} imports forbidden {node.module}"
+
+
+def test_inv_har_pkg_01_flat_adapter_modules() -> None:
+    """INV-HAR-PKG-01: adapters/driving and adapters/driven remain flat modules."""
+    for sub in ("driving", "driven"):
+        sub_dir = PKG_ROOT / "adapters" / sub
+        nested_dirs = [p for p in sub_dir.iterdir() if p.is_dir() and p.name != "__pycache__"]
+        assert not nested_dirs, f"Nested subpackages not allowed in {sub_dir}: {nested_dirs}"
+
+
+def test_inv_har_proto_01_no_prototypes_or_incubator_in_ed_harness() -> None:
+    """INV-HAR-PROTO-01: prototypes/ and incubator/ must reside outside ed-harness."""
+    assert not (REPO_ROOT / "prototypes").exists()
+    assert not (REPO_ROOT / "incubator").exists()
+    assert not (PKG_ROOT / "prototypes").exists()
