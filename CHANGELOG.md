@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+### Added
+- Instrumented `OtlpSinkAdapter` (`record_capture()`) and `CompositeSinkAdapter.write()` to emit OTLP capture throughput (`ed_harness_capture_envelopes`), error (`ed_harness_capture_errors`), and write-latency (`ed_harness_capture_latency_ms`) metrics while preserving `INV-PORT-OTLP-SCOPE-01` ([ADR 0010](architecture/adr/0010_otlp_capture_pipeline_metrics.md)).
+- Added `test_composite_sink_records_capture_metrics_and_errors` in `tests/unit/test_sink_adapters.py` (`79 passed, 2 deselected` offline).
+
 ## [0.3.1] - 2026-12-27
 
 ### Fixed
