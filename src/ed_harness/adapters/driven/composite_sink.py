@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Sequence
 from typing import Any
 
@@ -41,12 +42,35 @@ class CompositeSinkAdapter:
 
     def write(self, envelope: HarnessEnvelope[Any]) -> None:
         """Fan out envelope to matching sinks, isolating per-sink errors (INV-PORT-FAILSAFE-01)."""
+        t0 = time.perf_counter()
+        last_error: str | None = None
         for sink in self._targets_for(envelope):
             try:
                 sink.write(envelope)
             except Exception as exc:  # noqa: BLE001
+                last_error = type(exc).__name__
                 self.errors.append(exc)
                 _LOGGER.warning("Sink %s failed on write: %s", type(sink).__name__, exc)
+
+        if envelope.category != "observability_metric":
+            latency_ms = (time.perf_counter() - t0) * 1000.0
+            for obs_sink in self._observability_sinks:
+                recorder = getattr(obs_sink, "record_capture", None)
+                if callable(recorder):
+                    try:
+                        recorder(
+                            envelope.category,
+                            envelope.topic,
+                            latency_ms,
+                            error_type=last_error,
+                        )
+                    except Exception as exc:  # noqa: BLE001
+                        self.errors.append(exc)
+                        _LOGGER.warning(
+                            "Sink %s failed on record_capture: %s",
+                            type(obs_sink).__name__,
+                            exc,
+                        )
 
     def flush(self) -> None:
         """Flush all configured sinks with fault isolation."""

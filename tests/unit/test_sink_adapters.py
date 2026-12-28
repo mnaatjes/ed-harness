@@ -50,11 +50,21 @@ class _FailingSink:
 class _FakeOtlpEmitter:
     def __init__(self) -> None:
         self.emitted: list[HarnessEnvelope[MetricRecordDTO]] = []
+        self.captures: list[tuple[str, str, float, str | None]] = []
         self.flushed = False
         self.closed = False
 
     def emit_metric(self, envelope: HarnessEnvelope[MetricRecordDTO]) -> None:
         self.emitted.append(envelope)
+
+    def record_capture(
+        self,
+        category: str,
+        topic: str,
+        latency_ms: float,
+        error_type: str | None = None,
+    ) -> None:
+        self.captures.append((category, topic, latency_ms, error_type))
 
     def flush(self) -> None:
         self.flushed = True
@@ -250,3 +260,48 @@ def test_parquet_sink_raises_clear_import_error_without_pyarrow(
     )
     with pytest.raises(ImportError, match="\\[parquet\\]"):
         sink.flush()
+
+
+def test_composite_sink_records_capture_metrics_and_errors(tmp_path: Path) -> None:
+    """CompositeSinkAdapter forwards capture throughput, latency, and errors to OtlpSinkAdapter."""
+    from ed_harness.adapters.driven.jsonl_sink import JsonlSinkAdapter
+
+    emitter = _FakeOtlpEmitter()
+    otlp = OtlpSinkAdapter(emitter=emitter)
+    jsonl = JsonlSinkAdapter(tmp_path / "out.jsonl")
+
+    composite = CompositeSinkAdapter(
+        domain_sinks=[jsonl],
+        observability_sinks=[otlp],
+    )
+    composite.write(
+        HarnessEnvelope(
+            category="raw_telemetry",
+            topic="FSDJump",
+            timestamp_ns=100,
+            source="ed-telemetry",
+            payload={"StarSystem": "Sol"},
+        )
+    )
+    assert len(emitter.captures) == 1
+    cat, topic, latency_ms, err = emitter.captures[0]
+    assert cat == "raw_telemetry"
+    assert topic == "FSDJump"
+    assert latency_ms >= 0.0
+    assert err is None
+
+    failing_composite = CompositeSinkAdapter(
+        domain_sinks=[_FailingSink()],
+        observability_sinks=[otlp],
+    )
+    failing_composite.write(
+        HarnessEnvelope(
+            category="raw_telemetry",
+            topic="Scan",
+            timestamp_ns=200,
+            source="ed-telemetry",
+            payload={"BodyName": "Earth"},
+        )
+    )
+    assert emitter.captures[1][3] == "RuntimeError"
+    composite.close()
