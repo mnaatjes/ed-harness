@@ -11,6 +11,13 @@ from ed_harness.core.ports.base import MetricRecordDTO
 
 class _OtlpEmitterProtocol(Protocol):
     def emit_metric(self, envelope: HarnessEnvelope[MetricRecordDTO]) -> None: ...
+    def record_capture(
+        self,
+        category: str,
+        topic: str,
+        latency_ms: float,
+        error_type: str | None = None,
+    ) -> None: ...
     def flush(self) -> None: ...
     def close(self) -> None: ...
 
@@ -38,6 +45,12 @@ class _DefaultOtlpEmitter:
         metrics_mod.set_meter_provider(self._provider)
         self._meter = metrics_mod.get_meter("ed_harness")
         self._gauges: dict[str, Any] = {}
+        self._envelopes_counter = self._meter.create_counter("ed_harness_capture_envelopes")
+        self._errors_counter = self._meter.create_counter("ed_harness_capture_errors")
+        self._latency_hist = self._meter.create_histogram(
+            "ed_harness_capture_latency_ms",
+            unit="ms",
+        )
 
     def emit_metric(self, envelope: HarnessEnvelope[MetricRecordDTO]) -> None:
         record = envelope.payload
@@ -54,6 +67,19 @@ class _DefaultOtlpEmitter:
                 "kind": record.kind,
             },
         )
+
+    def record_capture(
+        self,
+        category: str,
+        topic: str,
+        latency_ms: float,
+        error_type: str | None = None,
+    ) -> None:
+        attrs = {"category": category, "topic": topic}
+        self._envelopes_counter.add(1, attributes=attrs)
+        self._latency_hist.record(latency_ms, attributes=attrs)
+        if error_type is not None:
+            self._errors_counter.add(1, attributes={"error_type": error_type})
 
     def flush(self) -> None:
         self._provider.force_flush()
@@ -88,6 +114,16 @@ class OtlpSinkAdapter:
                 "INV-PORT-OTLP-SCOPE-01: OtlpSinkAdapter accepts observability_metric only."
             )
         self._ensure_emitter().emit_metric(envelope)
+
+    def record_capture(
+        self,
+        category: str,
+        topic: str,
+        latency_ms: float,
+        error_type: str | None = None,
+    ) -> None:
+        """Record capture throughput, latency, and error metrics to OTLP."""
+        self._ensure_emitter().record_capture(category, topic, latency_ms, error_type=error_type)
 
     def flush(self) -> None:
         """Flush buffered OTLP metrics."""
