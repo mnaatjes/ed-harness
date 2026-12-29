@@ -74,9 +74,39 @@ class EnvelopeAnalyzerPort(DrivenPort, Protocol):
 
 `AnalyzerSinkAdapter` implements `DataSinkPort[Any]` and bridges one or more `EnvelopeAnalyzerPort` instances into `CompositeSinkAdapter`:
 
-1. **`write(envelope)`:** Skips envelopes whose `category` is not in `analyzer.categories`; otherwise calls `analyzer.process(envelope)` and forwards any returned `MetricRecord`s (wrapped as `HarnessEnvelope(category="observability_metric", ...)`) to the configured observability sink (`OtlpSinkAdapter`).
-2. **`flush()`:** Calls `analyzer.flush()` and forwards pending `MetricRecord`s.
+1. **`write(envelope)`:** Skips envelopes whose `category` is not in `analyzer.categories`; otherwise calls `analyzer.process(envelope)` and forwards any returned `MetricRecordDTO`s (wrapped as `HarnessEnvelope(category="observability_metric", ...)`) to the configured observability sink (`OtlpSinkAdapter`). Newly emitted metrics are never fed back into the analyzer, preventing self-loops when an analyzer subscribes to `observability_metric`.
+2. **`flush()`:** Calls `analyzer.flush()` and forwards pending `MetricRecordDTO`s.
 3. **`close()`:** Flushes pending metrics and passes each analyzer's `(name, summary())` to an optional `report_dir` writer or callback supplied by the host environment.
+4. **Internal Buffering:** Stateful analyzers (e.g., sliding-window correlation) maintain their own internal bounded buffer (`collections.deque(maxlen=...)` or time-windowed dict) and drain remaining window-expiry outputs during `flush()`.
+
+### 2.3 Data-Flow & Sink Routing (`ROUTE_A` vs. `ROUTE_B`)
+
+```mermaid
+flowchart LR
+    ING["IngressPort<br/>(Live or Replay)"] --> ENV["HarnessEnvelope&lt;T&gt;<br/>(Frozen Carrier)"]
+    ENV --> COMP["CompositeSinkAdapter<br/>(Sequential Atomic Fan-Out)"]
+
+    subgraph ROUTE_A["ROUTE_A: Primary Capture Sinks"]
+        JSONL["JsonlSinkAdapter<br/>(Domain + OTel)"]
+        SQLITE["SqliteSinkAdapter<br/>(Domain Only)"]
+    end
+
+    subgraph ROUTE_B["ROUTE_B: Analyzer Bridge &amp; Outputs"]
+        ASINK["AnalyzerSinkAdapter<br/>(Filters by DataCategory)"]
+        PORT["EnvelopeAnalyzerPort<br/>(Internal Bounded Buffer)"]
+        OTLP["OtlpSinkAdapter<br/>(MetricRecordDTO Only)"]
+        REP["Host report_dir / Callback<br/>(summary() Dict)"]
+    end
+
+    COMP --> JSONL
+    COMP --> SQLITE
+    COMP --> ASINK
+    ASINK --> PORT
+    PORT -->|"0+ MetricRecordDTO"| OTLP
+    PORT -->|"summary()"| REP
+```
+
+Because `CompositeSinkAdapter.write()` runs synchronously on a single event loop with per-sink fault isolation (`INV-PORT-FAILSAFE-01`), `ROUTE_B` never mutates, skips, or races with `ROUTE_A` capture writes.
 
 ---
 
