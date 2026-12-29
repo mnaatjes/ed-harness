@@ -84,6 +84,18 @@ def _build_parser() -> argparse.ArgumentParser:
     rpl.add_argument("--sqlite", help="SQLite domain staging .db path.")
     rpl.add_argument("--otlp", help="OTLP gRPC endpoint for observability metrics.")
     rpl.add_argument("--max-events", type=int, default=None, help="Optional event cap.")
+    rpl.add_argument(
+        "--speed",
+        type=float,
+        default=None,
+        help="Playback speed multiplier (1.0=real-time, >0=scaled, omitted=max speed).",
+    )
+    rpl.add_argument(
+        "--max-gap",
+        type=float,
+        default=None,
+        help="Optional max sleep gap in seconds when --speed is set.",
+    )
 
     return parser
 
@@ -118,7 +130,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             lambda: stream_telemetry_sse(base_url, api_key=api_key)
         )
     else:
-        ingress = JsonlReplayIngressAdapter(Path(args.file))
+        try:
+            ingress = JsonlReplayIngressAdapter(
+                Path(args.file),
+                speed=args.speed,
+                max_gap_s=args.max_gap,
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
 
     count = create_capture_pipeline(
         ingress=ingress,

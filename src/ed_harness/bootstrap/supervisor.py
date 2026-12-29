@@ -156,9 +156,14 @@ def create_composite_sink(
     )
 
 
-def open_replay(source_path: str | Path) -> JsonlReplayIngressAdapter:
+def open_replay(
+    source_path: str | Path,
+    *,
+    speed: float | None = None,
+    max_gap_s: float | None = None,
+) -> JsonlReplayIngressAdapter:
     """Open a .jsonl or .jsonl.gz capture file as a read-only JsonlReplayIngressAdapter."""
-    return JsonlReplayIngressAdapter(Path(source_path))
+    return JsonlReplayIngressAdapter(Path(source_path), speed=speed, max_gap_s=max_gap_s)
 
 
 def export_corpus_bundle(
