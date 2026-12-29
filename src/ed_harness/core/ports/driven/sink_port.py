@@ -7,7 +7,7 @@ from typing import Protocol, TypeVar
 from ed_harness.core.domain.envelope import HarnessEnvelope
 from ed_harness.core.ports.base import DrivenPort
 
-T = TypeVar("T", contravariant=True)
+T = TypeVar("T")
 
 
 class DataSinkPort(DrivenPort, Protocol[T]):
