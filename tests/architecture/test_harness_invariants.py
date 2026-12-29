@@ -62,6 +62,19 @@ def test_inv_har_wheel_01_minimal_core_dependencies() -> None:
         ), f"INV-HAR-WHEEL-01 violation: {dep} must not be in base dependencies."
 
 
+def test_inv_har_core_01_no_fleet_packages_in_base_dependencies() -> None:
+    """INV-HAR-CORE-01: ed-harness base dependencies must not include ed-* fleet packages."""
+    import tomllib
+
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    base_deps: list[str] = pyproject.get("project", {}).get("dependencies", [])
+    for dep in base_deps:
+        dep_name = dep.split(">=")[0].split("==")[0].split("[")[0].strip().lower()
+        assert not dep_name.startswith(
+            ("ed-", "ed_")
+        ), f"INV-HAR-CORE-01 violation: fleet package {dep} in base dependencies."
+
+
 def test_inv_ing_norm_01_all_driving_adapters_expose_ingress_port_methods() -> None:
     """INV-ING-NORM-01: every driving adapter class must define stream() and close()."""
     driving_dir = PKG_ROOT / "adapters" / "driving"

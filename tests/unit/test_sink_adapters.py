@@ -305,3 +305,37 @@ def test_composite_sink_records_capture_metrics_and_errors(tmp_path: Path) -> No
     )
     assert emitter.captures[1][3] == "RuntimeError"
     composite.close()
+
+
+@pytest.mark.parametrize("category", ["raw_telemetry", "hydrated_model", "rule_outcome"])
+def test_otlp_sink_rejects_all_domain_categories(category: str) -> None:
+    """INV-PORT-OTLP-SCOPE-01: OtlpSinkAdapter rejects every domain DataCategory at runtime."""
+    otlp = OtlpSinkAdapter(emitter=_FakeOtlpEmitter())
+    env = HarnessEnvelope(
+        category=category,  # type: ignore[arg-type]
+        topic="TestTopic",
+        timestamp_ns=100,
+        source="ed-telemetry",
+        payload={"k": "v"},
+    )
+    with pytest.raises(TypeError, match="INV-PORT-OTLP-SCOPE-01"):
+        otlp.write(env)  # type: ignore[arg-type]
+
+
+def test_sqlite_sink_rejects_observability_metric(tmp_path: Path) -> None:
+    """INV-SNK-SQLITE-01: SqliteSinkAdapter rejects observability_metric at runtime."""
+    from ed_harness.adapters.driven.sqlite_sink import SqliteSinkAdapter
+
+    sink = SqliteSinkAdapter(tmp_path / "metrics_rejected.db")
+    env = HarnessEnvelope(
+        category="observability_metric",
+        topic="latency",
+        timestamp_ns=100,
+        source="ed-monitor",
+        payload=_FakeMetric(
+            timestamp_ns=100, source="ed-monitor", kind="timing", name="ms", value=1.0
+        ),
+    )
+    with pytest.raises(TypeError, match="INV-SNK-SQLITE-01"):
+        sink.write(env)  # type: ignore[arg-type]
+    sink.close()

@@ -179,3 +179,25 @@ def test_jsonl_replay_ingress_validates_malformed_lines(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="missing required HarnessEnvelope keys"):
         asyncio.run(_run())
+
+
+def test_jsonl_replay_ingress_is_read_only(tmp_path: Path) -> None:
+    """INV-EGR-RO-01: JsonlReplayIngressAdapter never mutates source capture files."""
+    capture = tmp_path / "capture.jsonl"
+    capture.write_text(
+        '{"category": "raw_telemetry", "topic": "LoadGame", '
+        '"timestamp_ns": 100, "source": "ed-telemetry", "payload": {"Commander": " Jameson"}}\n',
+        encoding="utf-8",
+    )
+    before_bytes = capture.read_bytes()
+    before_mtime = capture.stat().st_mtime_ns
+
+    async def _run() -> int:
+        adapter = JsonlReplayIngressAdapter(capture)
+        items = [env async for env in adapter.stream()]
+        await adapter.close()
+        return len(items)
+
+    assert asyncio.run(_run()) == 1
+    assert capture.read_bytes() == before_bytes
+    assert capture.stat().st_mtime_ns == before_mtime
