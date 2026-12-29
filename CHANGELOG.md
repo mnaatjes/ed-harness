@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
+### Added
+- **Streaming Analyzer Port & Facade (`ADR 0012`, `SDD-002`, `RFC 0007`):**
+  - Added `EnvelopeAnalyzerPort` (`src/ed_harness/core/ports/driven/analyzer_port.py`), `AnalyzerOutput(metrics, findings)`, and `HarnessEnvelope.now(...)` (`src/ed_harness/core/domain/envelope.py`).
+  - Added `AnalyzerSinkAdapter` (`src/ed_harness/adapters/driven/analyzer_sink.py`) supporting `DataCategory` filtering, immediate `OtlpSinkAdapter` metric forwarding, live `*_findings.jsonl` streaming, periodic `flush()` `.json` snapshots, and idempotent `close()`.
+  - Added `iter_envelopes(...)`, `open_replay(...)`, `create_composite_sink(...)`, and `create_multi_capture_pipeline(...)` (`MultiHarnessSupervisor`) and exported them on `ed_harness`.
+  - Added `FakeEnvelopeAnalyzerAdapter` (`tests/doubles/fake_envelope_analyzer.py`) and offline unit tests (`tests/unit/test_analyzer_sink.py`, `90 passed, 2 deselected`).
+  - Added Diátaxis docs: `docs/how-to/write_custom_envelope_analyzer.md`, updated `docs/reference/cli_and_facade_api.md` and `docs/explanation/two_stage_pipeline_and_boundaries.md`.
+
+### Fixed
+- Aligned `IngressPort` and `DataSinkPort` `TypeVar` variance with `HarnessEnvelope[T]` for strict `mypy` checks.
+
+## [0.5.0] - 2026-12-29
+
+### Added
+- Codified sink data-category invariants and enforcement gaps in [RFC 0006](architecture/rfcs/0006_sink_invariants_and_enforcement_gaps.md) and [ADR 0011](architecture/adr/0011_sink_invariants_and_enforcement.md).
+- Added negative runtime guard tests (`OtlpSinkAdapter` and `SqliteSinkAdapter`), read-only replay test (`JsonlReplayIngressAdapter`), and `INV-HAR-CORE-01` zero-fleet-dependency check in `tests/architecture/test_harness_invariants.py`.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added
