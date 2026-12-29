@@ -7,7 +7,7 @@ from typing import AsyncIterator, Protocol, TypeVar  # noqa: UP035
 from ed_harness.core.domain.envelope import HarnessEnvelope
 from ed_harness.core.ports.base import DrivingPort
 
-T = TypeVar("T", covariant=True)
+T = TypeVar("T")
 
 
 class IngressPort(DrivingPort, Protocol[T]):
