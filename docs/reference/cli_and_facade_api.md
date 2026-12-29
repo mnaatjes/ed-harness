@@ -2,7 +2,7 @@
 title: "Reference: CLI Commands, Python Facade API, and Canonical JSONL Schema"
 tags: ["reference", "diataxis", "ed-harness", "cli", "api", "jsonl"]
 created_at: "2026-12-27"
-last_updated_at: "2026-12-27"
+last_updated_at: "2026-12-29"
 ---
 
 # Reference: CLI Commands, Python Facade API, and Canonical JSONL Schema
@@ -17,8 +17,14 @@ last_updated_at: "2026-12-27"
 
 ## 2. Python Facade (`ed_harness`)
 
+* `HarnessEnvelope.now(category, topic, source, payload) -> HarnessEnvelope`
+* `EnvelopeAnalyzerPort` & `AnalyzerOutput(metrics=(), findings=())`
+* `AnalyzerSinkAdapter(analyzers, *, observability_sink=None, report_dir=None, regime="live", session_id=None, flush_interval_events=100)`
 * `create_capture_pipeline(ingress, sink, *, max_events=None, install_signal_handlers=False) -> HarnessSupervisor`
-* `HarnessSupervisor.start() -> int` / `await supervisor.run_async() -> int`
+* `create_multi_capture_pipeline(ingresses, sink, *, max_events_per_ingress=None) -> MultiHarnessSupervisor`
+* `create_composite_sink(sinks=(), *, domain_sinks=(), observability_sinks=()) -> CompositeSinkAdapter`
+* `open_replay(source_path) -> JsonlReplayIngressAdapter`
+* `iter_envelopes(source_path, *, categories=None, sources=None) -> Iterator[HarnessEnvelope]`
 * `export_corpus_bundle(source_dir, output_dir=None, *, compress=False, calculators=None) -> Path`
 
 ## 3. Canonical `HarnessEnvelope` JSONL Line Schema

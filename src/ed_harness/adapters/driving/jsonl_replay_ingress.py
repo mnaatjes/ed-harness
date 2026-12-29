@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import gzip
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any, cast
 
@@ -18,6 +18,48 @@ _REQUIRED_KEYS: frozenset[str] = frozenset(
 )
 
 
+def _parse_envelope_line(raw_line: str, *, line_no: int) -> HarnessEnvelope[Any]:
+    record = json.loads(raw_line)
+    if not isinstance(record, dict):
+        raise ValueError(f"Line {line_no}: expected JSON object.")
+    missing = _REQUIRED_KEYS - record.keys()
+    if missing:
+        raise ValueError(
+            f"Line {line_no}: missing required HarnessEnvelope keys: {sorted(missing)}"
+        )
+    category = record["category"]
+    if not isinstance(category, str) or category not in _VALID_CATEGORIES:
+        raise ValueError(f"Line {line_no}: invalid category {category!r}")
+    return HarnessEnvelope(
+        category=cast(DataCategory, category),
+        topic=str(record["topic"]),
+        timestamp_ns=int(record["timestamp_ns"]),
+        source=str(record["source"]),
+        payload=record["payload"],
+    )
+
+
+def iter_envelopes(
+    source_path: Path,
+    *,
+    categories: frozenset[DataCategory] | None = None,
+    sources: frozenset[str] | None = None,
+) -> Iterator[HarnessEnvelope[Any]]:
+    """Yield HarnessEnvelope records read-only from .jsonl or .jsonl.gz (INV-EGR-RO-01)."""
+    opener = gzip.open if source_path.suffix == ".gz" else open
+    with opener(source_path, "rt", encoding="utf-8") as handle:
+        for line_no, raw_line in enumerate(handle, start=1):
+            stripped = raw_line.strip()
+            if not stripped:
+                continue
+            envelope = _parse_envelope_line(stripped, line_no=line_no)
+            if categories is not None and envelope.category not in categories:
+                continue
+            if sources is not None and envelope.source not in sources:
+                continue
+            yield envelope
+
+
 class JsonlReplayIngressAdapter:
     """Reads canonical HarnessEnvelope JSONL lines for offline deterministic replay."""
 
@@ -27,32 +69,10 @@ class JsonlReplayIngressAdapter:
 
     async def stream(self) -> AsyncIterator[HarnessEnvelope[Any]]:
         """Yield HarnessEnvelope records parsed from .jsonl or .jsonl.gz."""
-        opener = gzip.open if self._source_path.suffix == ".gz" else open
-        with opener(self._source_path, "rt", encoding="utf-8") as handle:
-            for line_no, raw_line in enumerate(handle, start=1):
-                if self._closed:
-                    break
-                stripped = raw_line.strip()
-                if not stripped:
-                    continue
-                record = json.loads(stripped)
-                if not isinstance(record, dict):
-                    raise ValueError(f"Line {line_no}: expected JSON object.")
-                missing = _REQUIRED_KEYS - record.keys()
-                if missing:
-                    raise ValueError(
-                        f"Line {line_no}: missing required HarnessEnvelope keys: {sorted(missing)}"
-                    )
-                category = record["category"]
-                if not isinstance(category, str) or category not in _VALID_CATEGORIES:
-                    raise ValueError(f"Line {line_no}: invalid category {category!r}")
-                yield HarnessEnvelope(
-                    category=cast(DataCategory, category),
-                    topic=str(record["topic"]),
-                    timestamp_ns=int(record["timestamp_ns"]),
-                    source=str(record["source"]),
-                    payload=record["payload"],
-                )
+        for envelope in iter_envelopes(self._source_path):
+            if self._closed:
+                break
+            yield envelope
 
     async def close(self) -> None:
         """Mark the replay stream closed."""

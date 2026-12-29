@@ -52,8 +52,7 @@ def check_telemetry_preflight(config: SmokeConfig) -> dict[str, Any]:
             return json.loads(body) if body.strip() else {"status": "ok"}
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise RuntimeError(
-            f"ed-telemetry unreachable at {url}: {exc}. "
-            "Start ed-telemetry or set ED_TELEMETRY_URL."
+            f"ed-telemetry unreachable at {url}: {exc}. Start ed-telemetry or set ED_TELEMETRY_URL."
         ) from exc
 
 

@@ -7,8 +7,10 @@ import contextlib
 import signal
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TypeVar
+from typing import Any, TypeVar
 
+from ed_harness.adapters.driven.composite_sink import CompositeSinkAdapter
+from ed_harness.adapters.driving.jsonl_replay_ingress import JsonlReplayIngressAdapter
 from ed_harness.adapters.export_bundle import CorpusBundleExporter, default_export_dir
 from ed_harness.core.ports.driven.calculator_port import BundleCalculatorPort
 from ed_harness.core.ports.driven.sink_port import DataSinkPort
@@ -60,6 +62,56 @@ class HarnessSupervisor[T]:
         return asyncio.run(self.run_async())
 
 
+class MultiHarnessSupervisor:
+    """Concurrent fault-isolated multi-ingress supervisor sharing one DataSinkPort."""
+
+    def __init__(
+        self,
+        ingresses: Sequence[IngressPort[Any]],
+        sink: DataSinkPort[Any],
+        *,
+        max_events_per_ingress: int | None = None,
+    ) -> None:
+        self._ingresses = list(ingresses)
+        self._sink = sink
+        self._max_events_per_ingress = max_events_per_ingress
+
+    async def _run_one(self, ingress: IngressPort[Any]) -> int:
+        count = 0
+        try:
+            async for envelope in ingress.stream():
+                self._sink.write(envelope)
+                count += 1
+                if (
+                    self._max_events_per_ingress is not None
+                    and count >= self._max_events_per_ingress
+                ):
+                    break
+        finally:
+            await ingress.close()
+        return count
+
+    async def run_async(self) -> int:
+        """Run all ingresses concurrently, isolating per-ingress exceptions, then flush/close."""
+        tasks = [asyncio.create_task(self._run_one(ing)) for ing in self._ingresses]
+        try:
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+        except asyncio.CancelledError:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise
+        finally:
+            self._sink.flush()
+            self._sink.close()
+
+        return sum(res for res in results if isinstance(res, int))
+
+    def start(self) -> int:
+        """Run the multi-ingress pipeline synchronously via asyncio.run()."""
+        return asyncio.run(self.run_async())
+
+
 def create_capture_pipeline[U](
     ingress: IngressPort[U],
     sink: DataSinkPort[U],
@@ -74,6 +126,39 @@ def create_capture_pipeline[U](
         max_events=max_events,
         install_signal_handlers=install_signal_handlers,
     )
+
+
+def create_multi_capture_pipeline(
+    ingresses: Sequence[IngressPort[Any]],
+    sink: DataSinkPort[Any],
+    *,
+    max_events_per_ingress: int | None = None,
+) -> MultiHarnessSupervisor:
+    """Wire multiple IngressPorts to a shared DataSinkPort with fault isolation."""
+    return MultiHarnessSupervisor(
+        ingresses=ingresses,
+        sink=sink,
+        max_events_per_ingress=max_events_per_ingress,
+    )
+
+
+def create_composite_sink(
+    sinks: Sequence[DataSinkPort[Any]] = (),
+    *,
+    domain_sinks: Sequence[DataSinkPort[Any]] = (),
+    observability_sinks: Sequence[DataSinkPort[Any]] = (),
+) -> CompositeSinkAdapter:
+    """Create a category-aware, fault-isolated CompositeSinkAdapter."""
+    return CompositeSinkAdapter(
+        sinks=sinks,
+        domain_sinks=domain_sinks,
+        observability_sinks=observability_sinks,
+    )
+
+
+def open_replay(source_path: str | Path) -> JsonlReplayIngressAdapter:
+    """Open a .jsonl or .jsonl.gz capture file as a read-only JsonlReplayIngressAdapter."""
+    return JsonlReplayIngressAdapter(Path(source_path))
 
 
 def export_corpus_bundle(
