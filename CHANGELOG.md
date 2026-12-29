@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-29
+
+### Added
+- **Native `MetricRecord` & Decoupling (`ADR 0014`, `#16`, `#17`):**
+  - Added frozen, slotted `MetricRecord` dataclass in `src/ed_harness/core/domain/metrics.py` implementing `MetricRecordDTO` with scalar/timestamp validation, and exported it from `ed_harness`.
+  - Added unit tests in `tests/unit/test_metric_record.py` (`96 passed` offline).
+
+### Removed
+- Retired unused `src/ed_harness/adapters/driving/ed_rules_ingress.py` and `src/ed_harness/adapters/driving/monitor_bus_ingress.py` along with their unit tests (`#17`).
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

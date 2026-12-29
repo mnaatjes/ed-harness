@@ -1,6 +1,6 @@
 [project]
 name = "ed-harness"
-version = "0.7.0"
+version = "0.8.0"
 description = "Hexagonal event-stream collector, multi-format sink router, portable corpus exporter, and offline replay harness for the Elite Dangerous software fleet"
 readme = "README.md"
 requires-python = ">=3.13"
