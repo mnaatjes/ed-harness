@@ -19,6 +19,7 @@ from ed_harness.core.domain.envelope import (
     HarnessEnvelope,
     RawPayload,
 )
+from ed_harness.core.domain.metrics import MetricRecord
 from ed_harness.core.ports.driven.analyzer_port import EnvelopeAnalyzerPort
 from ed_harness.core.ports.driven.calculator_port import BundleCalculatorPort
 from ed_harness.core.ports.driven.export_port import BundleExportPort
@@ -38,6 +39,7 @@ __all__ = [
     "HarnessEnvelope",
     "HarnessSupervisor",
     "IngressPort",
+    "MetricRecord",
     "MultiHarnessSupervisor",
     "RawPayload",
     "create_capture_pipeline",

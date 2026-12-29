@@ -94,7 +94,7 @@ def test_inv_ing_norm_01_all_driving_adapters_expose_ingress_port_methods() -> N
                 assert {"stream", "close"}.issubset(
                     methods
                 ), f"INV-ING-NORM-01: {node.name} in {py_file.name} missing stream/close."
-    assert adapter_classes == 6
+    assert adapter_classes == 4
 
 
 def test_inv_rpl_01_replay_tests_are_offline_and_have_no_ad_hoc_libs() -> None:
@@ -113,7 +113,6 @@ def test_inv_rpl_01_replay_tests_are_offline_and_have_no_ad_hoc_libs() -> None:
         "urllib.request",
         "ed_telemetry_ingress",
         "event_client_ingress",
-        "monitor_bus_ingress",
         "ed_state_client_ingress",
         "otlp_sink",
     )

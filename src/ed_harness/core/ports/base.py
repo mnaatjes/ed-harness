@@ -38,7 +38,7 @@ class HydratedModelDTO(Protocol):
 
 @runtime_checkable
 class DecisionDTO(Protocol):
-    """Structural contract for ed-rules Decision outcome payloads."""
+    """Structural contract for rule-outcome Decision payloads."""
 
     @property
     def matched(self) -> bool:
@@ -48,7 +48,7 @@ class DecisionDTO(Protocol):
 
 @runtime_checkable
 class MetricRecordDTO(Protocol):
-    """Structural contract for scalar-only ed-monitor / ed-probes MetricRecord payloads."""
+    """Structural contract for scalar-only MetricRecord payloads."""
 
     @property
     def timestamp_ns(self) -> int:
