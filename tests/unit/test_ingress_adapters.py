@@ -1,21 +1,19 @@
-"""Offline unit tests for all 6 ADR 0003 Driving Ingress Adapters."""
+"""Offline unit tests for ADR 0003 Driving Ingress Adapters."""
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from ed_harness.adapters.driving.ed_rules_ingress import EdRulesIngressAdapter
 from ed_harness.adapters.driving.ed_state_client_ingress import EdStateClientIngressAdapter
 from ed_harness.adapters.driving.ed_telemetry_ingress import EdTelemetryHttpIngressAdapter
 from ed_harness.adapters.driving.event_client_ingress import EdEventClientIngressAdapter
 from ed_harness.adapters.driving.jsonl_replay_ingress import JsonlReplayIngressAdapter
-from ed_harness.adapters.driving.monitor_bus_ingress import MonitorBusIngressAdapter
 from ed_harness.core.domain.envelope import HarnessEnvelope
 
 
@@ -27,38 +25,6 @@ class _FakeHydratedModel:
 
     def model_dump(self) -> dict[str, Any]:
         return {"event": self.event, "timestamp_ns": self.timestamp_ns, "system": self.system}
-
-
-@dataclass(frozen=True)
-class _FakeDecision:
-    rule_id: str
-    matched: bool
-    timestamp_ns: int
-
-
-@dataclass(frozen=True)
-class _FakeMetric:
-    timestamp_ns: int
-    source: str
-    kind: str
-    name: str
-    value: float
-
-
-class _FakeMonitorBus:
-    def __init__(self) -> None:
-        self.callbacks: list[Callable[[Any], None]] = []
-
-    def subscribe(self, callback: Callable[[Any], None]) -> None:
-        self.callbacks.append(callback)
-
-    def unsubscribe(self, callback: Callable[[Any], None]) -> None:
-        if callback in self.callbacks:
-            self.callbacks.remove(callback)
-
-    def emit(self, record: Any) -> None:
-        for cb in list(self.callbacks):
-            cb(record)
 
 
 def test_ed_telemetry_http_ingress_normalizes_raw_dicts() -> None:
@@ -118,53 +84,6 @@ def test_ed_state_client_ingress_normalizes_game_state() -> None:
     assert results[0].category == "hydrated_model"
     assert results[0].topic == "game_state"
     assert results[0].source == "ed-state-client"
-
-
-def test_monitor_bus_ingress_subscribes_and_drops_oldest_when_full() -> None:
-    """MonitorBusIngressAdapter bridges MonitorBus and enforces bounded queue."""
-
-    async def _run() -> tuple[list[HarnessEnvelope[Any]], int]:
-        bus = _FakeMonitorBus()
-        adapter = MonitorBusIngressAdapter(bus, maxsize=1)
-        stream_iter = adapter.stream()
-
-        async def _pull_first() -> HarnessEnvelope[Any]:
-            return await anext(stream_iter)
-
-        task: asyncio.Task[HarnessEnvelope[Any]] = asyncio.create_task(_pull_first())
-        await asyncio.sleep(0)
-
-        bus.emit(_FakeMetric(timestamp_ns=1, source="probe", kind="timing", name="a", value=1.0))
-        first = await task
-
-        # Emit 2 items into maxsize=1 queue without reading: oldest should be dropped
-        bus.emit(_FakeMetric(timestamp_ns=2, source="probe", kind="timing", name="b", value=2.0))
-        bus.emit(_FakeMetric(timestamp_ns=3, source="probe", kind="timing", name="c", value=3.0))
-        second = await anext(stream_iter)
-        await adapter.close()
-        return [first, second], len(bus.callbacks)
-
-    items, remaining_subs = asyncio.run(_run())
-    assert items[0].payload.name == "a"
-    assert items[1].payload.name == "c"
-    assert items[1].category == "observability_metric"
-    assert remaining_subs == 0
-
-
-def test_ed_rules_ingress_bridges_decision_callbacks() -> None:
-    """EdRulesIngressAdapter normalizes DecisionDTO callbacks into RuleOutcomeEnvelope."""
-
-    async def _run() -> list[HarnessEnvelope[Any]]:
-        adapter = EdRulesIngressAdapter()
-        adapter.on_decision(_FakeDecision(rule_id="R-01", matched=True, timestamp_ns=400))
-        await adapter.close()
-        return [env async for env in adapter.stream()]
-
-    results = asyncio.run(_run())
-    assert len(results) == 1
-    assert results[0].category == "rule_outcome"
-    assert results[0].topic == "R-01"
-    assert results[0].payload.matched is True
 
 
 def test_jsonl_replay_ingress_validates_malformed_lines(tmp_path: Path) -> None:

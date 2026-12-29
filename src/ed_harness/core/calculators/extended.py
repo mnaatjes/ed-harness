@@ -206,7 +206,7 @@ class PayloadSizeAndDedupCalculator:
 
 
 class RuleOutcomeSummaryCalculator:
-    """Aggregates ed-rules Decision match/miss counts and hit rates."""
+    """Aggregates rule-outcome Decision match/miss counts and hit rates."""
 
     artifact_name: str = "rule_outcomes.json"
 
