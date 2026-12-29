@@ -13,7 +13,7 @@ last_updated_at: "2026-12-29"
 | :--- | :--- | :--- |
 | `ed-harness capture` | At least one of `--out`, `--sqlite`, `--otlp` | `--url` (env `ED_TELEMETRY_URL`), `--api-key` (env `ED_TELEMETRY_API_KEY`), `--max-events` (default `100`) |
 | `ed-harness export` | `--source-dir` | `--out` (default `.local/exports/corpus_bundle_<YYYYMMDD>`), `--compress` |
-| `ed-harness replay` | `--file`, plus at least one of `--out`, `--sqlite`, `--otlp` | `--max-events` |
+| `ed-harness replay` | `--file`, plus at least one of `--out`, `--sqlite`, `--otlp` | `--max-events`, `--speed`, `--max-gap` |
 
 ## 2. Python Facade (`ed_harness`)
 
@@ -23,7 +23,7 @@ last_updated_at: "2026-12-29"
 * `create_capture_pipeline(ingress, sink, *, max_events=None, install_signal_handlers=False) -> HarnessSupervisor`
 * `create_multi_capture_pipeline(ingresses, sink, *, max_events_per_ingress=None) -> MultiHarnessSupervisor`
 * `create_composite_sink(sinks=(), *, domain_sinks=(), observability_sinks=()) -> CompositeSinkAdapter`
-* `open_replay(source_path) -> JsonlReplayIngressAdapter`
+* `open_replay(source_path, *, speed=None, max_gap_s=None) -> JsonlReplayIngressAdapter`
 * `iter_envelopes(source_path, *, categories=None, sources=None) -> Iterator[HarnessEnvelope]`
 * `export_corpus_bundle(source_dir, output_dir=None, *, compress=False, calculators=None) -> Path`
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import gzip
 import json
 from collections.abc import AsyncIterator, Iterator
@@ -63,15 +64,37 @@ def iter_envelopes(
 class JsonlReplayIngressAdapter:
     """Reads canonical HarnessEnvelope JSONL lines for offline deterministic replay."""
 
-    def __init__(self, source_path: Path) -> None:
+    def __init__(
+        self,
+        source_path: Path,
+        *,
+        speed: float | None = None,
+        max_gap_s: float | None = None,
+    ) -> None:
+        if speed is not None and speed <= 0:
+            raise ValueError(f"speed must be > 0 when set, got {speed!r}")
+        if max_gap_s is not None and max_gap_s < 0:
+            raise ValueError(f"max_gap_s must be >= 0 when set, got {max_gap_s!r}")
         self._source_path = source_path
+        self._speed = speed
+        self._max_gap_s = max_gap_s
         self._closed = False
 
     async def stream(self) -> AsyncIterator[HarnessEnvelope[Any]]:
         """Yield HarnessEnvelope records parsed from .jsonl or .jsonl.gz."""
+        prev_ts_ns: int | None = None
         for envelope in iter_envelopes(self._source_path):
             if self._closed:
                 break
+            if self._speed is not None and prev_ts_ns is not None:
+                delay_s = max(
+                    0.0, (envelope.timestamp_ns - prev_ts_ns) / (1_000_000_000.0 * self._speed)
+                )
+                if self._max_gap_s is not None:
+                    delay_s = min(delay_s, self._max_gap_s)
+                if delay_s > 0.0:
+                    await asyncio.sleep(delay_s)
+            prev_ts_ns = envelope.timestamp_ns
             yield envelope
 
     async def close(self) -> None:

@@ -201,3 +201,46 @@ def test_jsonl_replay_ingress_is_read_only(tmp_path: Path) -> None:
     assert asyncio.run(_run()) == 1
     assert capture.read_bytes() == before_bytes
     assert capture.stat().st_mtime_ns == before_mtime
+
+
+def test_jsonl_replay_ingress_variable_speed_and_validation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR 0013: JsonlReplayIngressAdapter scales sleeps by speed and clamps max_gap_s."""
+    with pytest.raises(ValueError, match="speed must be > 0"):
+        JsonlReplayIngressAdapter(tmp_path / "x.jsonl", speed=0.0)
+    with pytest.raises(ValueError, match="max_gap_s must be >= 0"):
+        JsonlReplayIngressAdapter(tmp_path / "x.jsonl", speed=1.0, max_gap_s=-0.1)
+
+    capture = tmp_path / "paced.jsonl"
+    lines = [
+        '{"category":"raw_telemetry","topic":"A","timestamp_ns":1000000000,"source":"s","payload":{}}',
+        '{"category":"raw_telemetry","topic":"B","timestamp_ns":3000000000,"source":"s","payload":{}}',
+        '{"category":"raw_telemetry","topic":"C","timestamp_ns":2500000000,"source":"s","payload":{}}',
+        '{"category":"raw_telemetry","topic":"D","timestamp_ns":12500000000,"source":"s","payload":{}}',
+    ]
+    capture.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    sleeps: list[float] = []
+
+    async def _fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+
+    monkeypatch.setattr(asyncio, "sleep", _fake_sleep)
+
+    async def _run(speed: float | None, max_gap_s: float | None) -> int:
+        adapter = JsonlReplayIngressAdapter(capture, speed=speed, max_gap_s=max_gap_s)
+        items = [env async for env in adapter.stream()]
+        await adapter.close()
+        return len(items)
+
+    # speed=None -> zero sleeps
+    assert asyncio.run(_run(None, None)) == 4
+    assert sleeps == []
+
+    # speed=2.0, max_gap_s=1.5:
+    # A->B: 2.0s / 2 = 1.0s
+    # B->C: -0.5s clamped to 0.0 (no sleep)
+    # C->D: 10.0s / 2 = 5.0s clamped to max_gap_s=1.5s
+    assert asyncio.run(_run(2.0, 1.5)) == 4
+    assert sleeps == [pytest.approx(1.0), pytest.approx(1.5)]
