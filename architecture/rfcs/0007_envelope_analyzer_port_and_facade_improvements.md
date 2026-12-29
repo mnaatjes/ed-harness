@@ -7,7 +7,7 @@ last_updated_at: "2026-12-29"
 
 # RFC 0007: `EnvelopeAnalyzerPort`, `AnalyzerSinkAdapter`, and Facade Improvements
 
-* **Status:** Draft
+* **Status:** Accepted (Promoted to `architecture/adr/0012_envelope_analyzer_port_and_facade_improvements.md`)
 * **Date:** 2026-12-29
 * **Author:** `@mnaatjes`
 * **References:**
