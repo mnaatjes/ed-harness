@@ -7,7 +7,7 @@ last_updated_at: "2026-12-29"
 
 # RFC 0006: `ed-harness` Sink Invariants and Enforcement Gaps
 
-* **Status:** Draft
+* **Status:** Accepted (Promoted to `architecture/adr/0011_sink_invariants_and_enforcement.md`)
 * **Date:** 2026-12-29
 * **Author:** `@mnaatjes`
 * **References:**
