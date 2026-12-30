@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-30
+
+### Added
+- Aligned `ed-harness` CLI (`src/ed_harness/bootstrap/cli.py`, `cli_ui.py`) with `RFC 0031` (`CLI-01`–`CLI-10`): safe bare orientation, `help [topic]`, `-V`/`--version`, `--json`/`--plain`/`-q`/`-v`/`--no-color`, Rich UI primitives, and `main()` error boundary (`#19`).
+- Added `[cli]` optional extra (`rich>=13.0.0`) and updated `docs/reference/cli_and_facade_api.md`.
+
 ## [0.8.1] - 2026-12-30
 
 ### Added
