@@ -27,6 +27,8 @@ from ed_harness.core.ports.driven.sink_port import DataSinkPort
 from ed_harness.core.ports.driving.ingress_port import IngressPort
 from ed_harness.core.use_cases.capture_stream import ExecuteStreamCaptureUseCase
 
+__version__ = "0.8.0"
+
 __all__ = [
     "AnalyzerOutput",
     "AnalyzerSinkAdapter",
@@ -42,6 +44,7 @@ __all__ = [
     "MetricRecord",
     "MultiHarnessSupervisor",
     "RawPayload",
+    "__version__",
     "create_capture_pipeline",
     "create_composite_sink",
     "create_multi_capture_pipeline",
