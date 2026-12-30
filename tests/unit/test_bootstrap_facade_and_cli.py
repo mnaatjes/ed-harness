@@ -104,3 +104,41 @@ def test_cli_replay_requires_at_least_one_sink(tmp_path: Path) -> None:
     with pytest.raises(SystemExit) as exc_info:
         main(["replay", "--file", str(dummy)])
     assert exc_info.value.code == 2
+
+
+def test_cli_bare_orientation_and_help_subcommand(capsys: pytest.CaptureFixture[str]) -> None:
+    """Bare `ed-harness` and `ed-harness help` exit 0 with orientation output."""
+    assert main([]) == 0
+    out = capsys.readouterr().out
+    assert "Examples:" in out
+
+    assert main(["help"]) == 0
+    help_out = capsys.readouterr().out
+    assert "capture" in help_out
+    assert "replay" in help_out
+
+
+def test_cli_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
+    """-V and --version exit 0 with package version."""
+    for flag in ("-V", "--version"):
+        with pytest.raises(SystemExit) as exc_info:
+            main([flag])
+        assert exc_info.value.code == 0
+        assert "ed-harness" in capsys.readouterr().out
+
+
+def test_cli_json_export_output(
+    tmp_path: Path,
+    make_envelope: Callable[..., HarnessEnvelope[Any]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """`ed-harness export --json` emits valid JSON."""
+    src_dir = tmp_path / "captures"
+    sink = JsonlSinkAdapter(src_dir / "raw.jsonl")
+    sink.write(make_envelope(topic="FSDJump", payload={"StarSystem": "Sol"}))
+    sink.close()
+
+    rc = main(["export", "--source-dir", str(src_dir), "--out", str(tmp_path / "b"), "--json"])
+    assert rc == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["command"] == "export"
