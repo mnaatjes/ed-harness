@@ -328,5 +328,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
 
+def main_mcp() -> None:
+    """Run the ed-harness read-only MCP server over stdio."""
+    from ed_harness.adapters.driving.mcp_server import create_mcp_server
+
+    server = create_mcp_server()
+    server.run(transport="stdio")
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
