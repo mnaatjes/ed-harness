@@ -333,6 +333,9 @@ version = "0.8.1"
 source = { editable = "." }
 
 [package.optional-dependencies]
+cli = [
+    { name = "rich" },
+]
 dev = [
     { name = "import-linter" },
     { name = "mypy" },
@@ -363,9 +366,10 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0.0" },
     { name = "pytest-archon", marker = "extra == 'dev'", specifier = ">=0.0.6" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5.0.0" },
+    { name = "rich", marker = "extra == 'cli'", specifier = ">=13.0.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.7.3" },
 ]
-provides-extras = ["dev", "otel", "parquet"]
+provides-extras = ["dev", "otel", "parquet", "cli"]
 
 [[package]]
 name = "filelock"

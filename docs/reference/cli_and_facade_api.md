@@ -2,7 +2,7 @@
 title: "Reference: CLI Commands, Python Facade API, and Canonical JSONL Schema"
 tags: ["reference", "diataxis", "ed-harness", "cli", "api", "jsonl"]
 created_at: "2026-12-27"
-last_updated_at: "2026-12-29"
+last_updated_at: "2026-12-30"
 ---
 
 # Reference: CLI Commands, Python Facade API, and Canonical JSONL Schema
@@ -14,6 +14,9 @@ last_updated_at: "2026-12-29"
 | `ed-harness capture` | At least one of `--out`, `--sqlite`, `--otlp` | `--url` (env `ED_TELEMETRY_URL`), `--api-key` (env `ED_TELEMETRY_API_KEY`), `--max-events` (default `100`) |
 | `ed-harness export` | `--source-dir` | `--out` (default `.local/exports/corpus_bundle_<YYYYMMDD>`), `--compress` |
 | `ed-harness replay` | `--file`, plus at least one of `--out`, `--sqlite`, `--otlp` | `--max-events`, `--speed`, `--max-gap` |
+| `ed-harness help [topic]` | None | Prints root or subcommand help |
+
+Global flags: `-V`/`--version`, `--json`, `--plain`, `-q`/`--quiet`, `-v`/`--verbose`, `--no-color`.
 
 ## 2. Python Facade (`ed_harness`)
 
