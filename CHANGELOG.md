@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added read-only MCP driving adapter (`src/ed_harness/adapters/driving/mcp_server.py`), `[mcp]` optional extra (`mcp>=1.2.0`), `ed-harness-mcp` stdio entrypoint, `CAPABILITY_MANIFEST`, offline unit tests (`tests/unit/test_mcp_server.py`), and `docs/reference/mcp_server.md` per `RFC 0033` (`#22`).
+
 ## [0.9.1] - 2026-12-30
 
 ### Added
