@@ -27,7 +27,7 @@ from ed_harness.core.ports.driven.sink_port import DataSinkPort
 from ed_harness.core.ports.driving.ingress_port import IngressPort
 from ed_harness.core.use_cases.capture_stream import ExecuteStreamCaptureUseCase
 
-__version__ = "0.8.0"
+__version__ = "0.8.1"
 
 __all__ = [
     "AnalyzerOutput",

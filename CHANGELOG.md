@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-30
+
+### Added
+- Exported `__version__` in `ed_harness.__all__` (`FAC-01`) and added `tests/architecture/test_facade_invariants.py` (`FAC-01`, `FAC-10`, `#18`).
+
 ## [0.8.0] - 2026-12-29
 
 ### Added
