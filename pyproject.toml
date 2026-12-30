@@ -69,3 +69,6 @@ message = "chore(release): bump version {current_version} -> {new_version}"
 filename = "pyproject.toml"
 search = 'version = "{current_version}"'
 replace = 'version = "{new_version}"'
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ed_harness"]
