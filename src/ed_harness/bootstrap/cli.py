@@ -313,6 +313,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         return _dispatch(args, parser, subparsers, mode, console)
+    except KeyboardInterrupt:
+        err_console.print(status_badge("warn", "Interrupted."))
+        return 130
     except (FileNotFoundError, RuntimeError, OSError, ValueError) as exc:
         err_console.print(status_badge("err", str(exc)))
         if args.verbose:
