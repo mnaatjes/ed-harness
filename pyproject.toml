@@ -11,6 +11,7 @@ ed_harness = "ed_harness.testing.pytest_plugin"
 
 [project.scripts]
 ed-harness = "ed_harness.bootstrap.cli:main"
+ed-harness-mcp = "ed_harness.bootstrap.cli:main_mcp"
 
 [build-system]
 requires = ["hatchling"]
@@ -38,6 +39,9 @@ parquet = [
 ]
 cli = [
 "rich>=13.0.0",
+]
+mcp = [
+"mcp>=1.2.0",
 ]
 
 [tool.ruff]
